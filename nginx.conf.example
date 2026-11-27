@@ -1,0 +1,44 @@
+# Contoh konfigurasi Nginx reverse proxy untuk Internal AI Timesheet System
+server {
+    listen 80;
+    server_name timesheet.internal.local;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name timesheet.internal.local;
+
+    ssl_certificate     /etc/letsencrypt/live/timesheet.internal.local/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/timesheet.internal.local/privkey.pem;
+
+    client_max_body_size 2m;
+
+    # Endpoint streaming AI: wajib nonaktifkan buffering agar token mengalir real-time
+    location /api/ai/ {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+
+        proxy_buffering off;
+        proxy_cache off;
+        chunked_transfer_encoding on;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    # Rute aplikasi Next.js standar
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
