@@ -1,9 +1,9 @@
 import { getDb } from "@/db";
 import { aiRefineLogs } from "@/db/schema";
 import {
+  buildOllamaRefineMessages,
   createMockStream,
   createOllamaTextStream,
-  TIMESHEET_SYSTEM_PROMPT,
   type StreamOutcome,
 } from "@/lib/ai";
 import { getAiQuotaSummary } from "@/lib/ai-quota";
@@ -99,13 +99,10 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: env.OLLAMA_MODEL,
         stream: true,
-        messages: [
-          { role: "system", content: TIMESHEET_SYSTEM_PROMPT },
-          { role: "user", content: rawTask },
-        ],
+        messages: buildOllamaRefineMessages(rawTask),
         options: {
-          temperature: 0.2,
-          num_ctx: 1024,
+          temperature: 0.1,
+          num_ctx: 2048,
           num_predict: 250,
         },
       }),

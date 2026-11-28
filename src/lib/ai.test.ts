@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  buildOllamaRefineMessages,
   createMockStream,
   createOllamaTextStream,
   extractOllamaChunkContent,
@@ -63,5 +64,14 @@ describe("AI helpers", () => {
     const reader = stream.getReader();
     await reader.cancel();
     expect(outcomes[0]?.status).toBe("ABORTED");
+  });
+
+  it("wraps rawTask with few-shot examples in buildOllamaRefineMessages", () => {
+    const messages = buildOllamaRefineMessages("  memperbaiki bottomsheet general error  ");
+    expect(messages[0]?.role).toBe("system");
+    expect(messages.length).toBeGreaterThan(2);
+    const last = messages[messages.length - 1];
+    expect(last?.role).toBe("user");
+    expect(last?.content).toContain("memperbaiki bottomsheet general error");
   });
 });

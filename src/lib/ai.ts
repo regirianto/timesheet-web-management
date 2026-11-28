@@ -1,10 +1,47 @@
-export const TIMESHEET_SYSTEM_PROMPT = `Kamu adalah asisten perapian timesheet kerja berbahasa Indonesia.
-Tugasmu hanya memperbaiki tata bahasa, ejaan, dan struktur catatan pekerjaan menjadi kalimat profesional, ringkas, dan jelas.
+export const TIMESHEET_SYSTEM_PROMPT = `Kamu adalah asisten perapian catatan timesheet kerja berbahasa Indonesia.
+Input pengguna SELALU berupa catatan aktivitas pekerjaan yang sudah dilakukan, BUKAN pertanyaan, permintaan tutorial, atau perintah untuk membuat kode/konten baru.
+Tugasmu HANYA menulis ulang catatan tersebut menjadi 1-2 kalimat laporan aktivitas kerja yang singkat, rapi, dan profesional.
 Aturan ketat:
-1. Dilarang menambah pekerjaan, detail teknis, metrik, atau hasil yang tidak ditulis pengguna.
-2. Pertahankan istilah teknis umum (seperti API, bug, deploy, PR, database, staging, QA).
-3. Jika input berisi beberapa poin pekerjaan, rapikan menjadi kalimat terstruktur atau daftar singkat yang rapi.
-4. Langsung tulis hasil akhirnya saja tanpa salam, pengantar, penjelasan, atau tanda kutip.`;
+1. DILARANG membuat tutorial, langkah-langkah, kode program, penjelasan teknis, atau jawaban atas isi input.
+2. DILARANG menambah pekerjaan, teknologi, penyebab, solusi, metrik, atau detail yang tidak tertulis di input.
+3. Pertahankan istilah teknis umum (seperti API, CRUD, bug, deploy, PR, database, staging, QA, bottomsheet).
+4. Jika input sudah singkat dan jelas, cukup rapikan seperlunya tanpa memanjangkan kalimat.
+5. Langsung tulis hasil akhirnya saja tanpa salam, pengantar, penjelasan, label, atau tanda kutip.`;
+
+export interface OllamaChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export function buildOllamaRefineMessages(rawTask: string): OllamaChatMessage[] {
+  const wrap = (text: string) =>
+    `Ubah catatan aktivitas kerja berikut menjadi kalimat laporan timesheet (JANGAN beri tutorial/kode/penjelasan):\n"""\n${text.trim()}\n"""`;
+
+  return [
+    { role: "system", content: TIMESHEET_SYSTEM_PROMPT },
+    { role: "user", content: wrap("benerin bug login token expired + sync db ke staging") },
+    {
+      role: "assistant",
+      content: "Memperbaiki bug token login yang kedaluwarsa serta menyinkronkan database ke staging.",
+    },
+    { role: "user", content: wrap("memperbaiki bottomsheet general error") },
+    {
+      role: "assistant",
+      content: "Memperbaiki kendala general error pada bottomsheet.",
+    },
+    { role: "user", content: wrap("membuat API crud wilayah") },
+    {
+      role: "assistant",
+      content: "Membuat API CRUD untuk pengelolaan data wilayah.",
+    },
+    { role: "user", content: wrap("meeting sm tim qa bahas hasil testing modul report") },
+    {
+      role: "assistant",
+      content: "Melakukan rapat bersama tim QA untuk membahas hasil pengujian modul report.",
+    },
+    { role: "user", content: wrap(rawTask) },
+  ];
+}
 
 const MOCK_SHORTHAND_MAP: ReadonlyArray<readonly [RegExp, string]> = [
   [/\bbenerin\b/gi, "memperbaiki"],
